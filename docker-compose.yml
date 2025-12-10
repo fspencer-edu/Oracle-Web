@@ -1,0 +1,52 @@
+services:
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    ports:
+      - "5173:80"
+    env_file:
+      - .env
+    environment:
+      VITE_API_URL: "https://database.fionaspencer.ca"
+    restart: unless-stopped
+    depends_on:
+      - api
+    networks:
+      - oracle-net
+
+  api:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    ports:
+      - "3001:3001"
+    env_file:
+      - .env
+    environment:
+      SSH_HOST: "${SSH_HOST}"
+      SSH_USER: "${SSH_USER}"
+      SSH_PASS: "${SSH_PASS}"
+      ORACLE_USER: "${ORACLE_USER}"
+      ORACLE_PASS: "${ORACLE_PASS}"
+      ORACLE_CONNECT_STRING: "${ORACLE_CONNECT_STRING}"
+    restart: unless-stopped
+    networks:
+      - oracle-net
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --config /etc/cloudflared/config.yml run
+    volumes:
+      - ./cloudflared/config.yml:/etc/cloudflared/config.yml:ro
+      - ./cloudflared/credentials.json:/etc/cloudflared/credentials.json:ro
+      - ./cloudflared/cert.pem:/etc/cloudflared/cert.pem:ro
+    depends_on:
+      - api
+    networks:
+      - oracle-net
+
+networks:
+  oracle-net:
+    driver: bridge

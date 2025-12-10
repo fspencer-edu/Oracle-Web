@@ -1,0 +1,10 @@
+# Ignore environment variables
+.env
+/server/.env
+
+# Ignore node_modules inside /server
+/server/node_modules
+
+# Optionally ignore node_modules at root if any
+/node_modules
+/server/instantclient_23_3
